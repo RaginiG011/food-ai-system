@@ -1,0 +1,7 @@
+flask
+tensorflow
+numpy
+pandas
+scikit-fuzzy
+opencv-python
+pillow

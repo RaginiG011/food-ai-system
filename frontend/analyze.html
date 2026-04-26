@@ -1,0 +1,655 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Analyze — NutriVision</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700;900&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<style>
+  :root {
+    --green:    #2d6a4f;
+    --green-lt: #52b788;
+    --gold:     #d4a017;
+    --cream:    #fdf8f0;
+    --dark:     #1a1a2e;
+    --text:     #2c2c2c;
+    --muted:    #6b7280;
+    --red:      #e74c3c;
+    --orange:   #f39c12;
+    --shadow:   0 8px 32px rgba(45,106,79,0.10);
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--cream);
+    color: var(--text);
+    min-height: 100vh;
+  }
+
+  /* ── NAV ── */
+  nav {
+    position: sticky; top: 0; z-index: 100;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 16px 48px;
+    background: rgba(253,248,240,0.95);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid rgba(45,106,79,0.10);
+  }
+  .nav-logo {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.4rem; font-weight: 900; color: var(--green);
+    text-decoration: none;
+  }
+  .nav-logo span { color: var(--gold); }
+  .nav-back {
+    display: flex; align-items: center; gap: 8px;
+    color: var(--muted); text-decoration: none;
+    font-size: 0.9rem; font-weight: 500;
+    transition: color 0.2s;
+  }
+  .nav-back:hover { color: var(--green); }
+
+  /* ── LAYOUT ── */
+  .page {
+    max-width: 1200px; margin: 0 auto;
+    padding: 40px 48px 80px;
+  }
+
+  .page-header { margin-bottom: 40px; }
+  .page-header h1 {
+    font-family: 'Playfair Display', serif;
+    font-size: 2.2rem; font-weight: 900;
+    color: var(--dark); margin-bottom: 8px;
+  }
+  .page-header p { color: var(--muted); font-size: 0.95rem; }
+
+  .main-grid {
+    display: grid;
+    grid-template-columns: 420px 1fr;
+    gap: 28px;
+    align-items: start;
+  }
+
+  /* ── CARD ── */
+  .card {
+    background: white; border-radius: 20px;
+    padding: 28px;
+    border: 1px solid rgba(45,106,79,0.08);
+    box-shadow: var(--shadow);
+  }
+  .card-title {
+    font-size: 0.78rem; font-weight: 700;
+    color: var(--green); letter-spacing: 1.5px;
+    text-transform: uppercase; margin-bottom: 20px;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .card-title::after {
+    content: ''; flex: 1; height: 1px;
+    background: rgba(45,106,79,0.1);
+  }
+
+  /* ── FORM ── */
+  .form-group { margin-bottom: 18px; }
+  .form-group label {
+    display: block; font-size: 0.83rem;
+    font-weight: 600; color: var(--text);
+    margin-bottom: 8px;
+  }
+  .form-control {
+    width: 100%; padding: 11px 16px;
+    border: 1.5px solid rgba(45,106,79,0.15);
+    border-radius: 12px; font-size: 0.93rem;
+    font-family: 'DM Sans', sans-serif;
+    color: var(--text); background: var(--cream);
+    transition: border-color 0.2s, box-shadow 0.2s;
+    outline: none;
+  }
+  .form-control:focus {
+    border-color: var(--green-lt);
+    box-shadow: 0 0 0 3px rgba(82,183,136,0.12);
+    background: white;
+  }
+  .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+
+  /* ── UPLOAD ZONE ── */
+  .upload-zone {
+    border: 2px dashed rgba(45,106,79,0.25);
+    border-radius: 16px; padding: 36px 20px;
+    text-align: center; cursor: pointer;
+    transition: all 0.25s; background: rgba(45,106,79,0.02);
+    position: relative;
+  }
+  .upload-zone:hover, .upload-zone.dragover {
+    border-color: var(--green-lt);
+    background: rgba(82,183,136,0.05);
+  }
+  .upload-zone input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+  .upload-icon { font-size: 2.5rem; margin-bottom: 10px; }
+  .upload-zone p { font-size: 0.87rem; color: var(--muted); }
+  .upload-zone strong { color: var(--green); }
+
+  /* preview thumbnails */
+  .preview-grid {
+    display: grid; grid-template-columns: repeat(3,1fr);
+    gap: 10px; margin-top: 14px;
+  }
+  .preview-thumb {
+    aspect-ratio: 1; border-radius: 10px;
+    overflow: hidden; position: relative;
+    border: 2px solid rgba(45,106,79,0.1);
+  }
+  .preview-thumb img { width:100%; height:100%; object-fit:cover; }
+
+  .btn-analyze {
+    width: 100%; padding: 15px;
+    background: var(--green); color: white;
+    border: none; border-radius: 14px;
+    font-size: 1rem; font-weight: 700;
+    cursor: pointer; margin-top: 20px;
+    transition: all 0.25s; font-family: 'DM Sans', sans-serif;
+    display: flex; align-items: center; justify-content: center; gap: 10px;
+  }
+  .btn-analyze:hover { background: #1e4d38; transform: translateY(-1px); }
+  .btn-analyze:disabled { background: #9ca3af; cursor: not-allowed; transform: none; }
+
+  /* ── LOADING ── */
+  .loading {
+    display: none; text-align: center; padding: 40px;
+  }
+  .loading.active { display: block; }
+  .spinner {
+    width: 44px; height: 44px; border-radius: 50%;
+    border: 3px solid rgba(45,106,79,0.15);
+    border-top-color: var(--green);
+    animation: spin 0.8s linear infinite;
+    margin: 0 auto 16px;
+  }
+  .loading p { color: var(--muted); font-size: 0.9rem; }
+
+  /* ── RESULTS ── */
+  .results-section { display: none; }
+  .results-section.active { display: block; }
+
+  /* food result card */
+  .food-result {
+    display: flex; align-items: center; gap: 16px;
+    background: linear-gradient(135deg, rgba(45,106,79,0.06), rgba(82,183,136,0.04));
+    border: 1px solid rgba(45,106,79,0.12);
+    border-radius: 16px; padding: 20px;
+    margin-bottom: 12px; animation: fadeUp 0.4s ease both;
+  }
+  .food-result-img {
+    width: 72px; height: 72px; border-radius: 12px;
+    object-fit: cover; border: 2px solid rgba(45,106,79,0.12);
+    flex-shrink: 0;
+  }
+  .food-result-info { flex: 1; }
+  .food-name {
+    font-weight: 700; font-size: 1.05rem;
+    color: var(--dark); margin-bottom: 4px;
+    text-transform: capitalize;
+  }
+  .confidence-bar-wrap { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+  .confidence-bar {
+    flex: 1; height: 5px; background: rgba(45,106,79,0.1);
+    border-radius: 10px; overflow: hidden;
+  }
+  .confidence-fill {
+    height: 100%; background: linear-gradient(90deg, var(--green-lt), var(--green));
+    border-radius: 10px; transition: width 1s ease;
+  }
+  .confidence-pct { font-size: 0.8rem; font-weight: 700; color: var(--green); white-space: nowrap; }
+  .nutrient-pills { display: flex; gap: 6px; flex-wrap: wrap; }
+  .pill {
+    padding: 3px 10px; border-radius: 50px;
+    font-size: 0.74rem; font-weight: 600;
+  }
+  .pill-cal  { background: rgba(231,76,60,0.1);   color: #c0392b; }
+  .pill-prot { background: rgba(52,152,219,0.1);  color: #2980b9; }
+  .pill-carb { background: rgba(243,156,18,0.1);  color: #d68910; }
+  .pill-fat  { background: rgba(155,89,182,0.1);  color: #7d3c98; }
+  .pill-fib  { background: rgba(39,174,96,0.1);   color: #1e8449; }
+
+  /* total calories banner */
+  .total-banner {
+    background: var(--dark); color: white;
+    border-radius: 16px; padding: 20px 24px;
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 24px; flex-wrap: wrap; gap: 12px;
+  }
+  .total-banner .label { color: rgba(255,255,255,0.5); font-size: 0.85rem; }
+  .total-banner .value {
+    font-family: 'Playfair Display', serif;
+    font-size: 2rem; font-weight: 900; color: var(--green-lt);
+  }
+  .total-banner .value span { font-size: 0.9rem; color: rgba(255,255,255,0.4); font-family: 'DM Sans', sans-serif; font-weight: 400; }
+
+  /* recommendation */
+  .rec-box {
+    border-radius: 16px; padding: 20px 24px;
+    margin-bottom: 24px; display: flex; gap: 14px; align-items: flex-start;
+  }
+  .rec-box.good    { background: rgba(39,174,96,0.08);  border: 1px solid rgba(39,174,96,0.2); }
+  .rec-box.warning { background: rgba(243,156,18,0.08); border: 1px solid rgba(243,156,18,0.2); }
+  .rec-box.danger  { background: rgba(231,76,60,0.08);  border: 1px solid rgba(231,76,60,0.2); }
+  .rec-icon { font-size: 1.5rem; flex-shrink: 0; }
+  .rec-text h4 { font-weight: 700; margin-bottom: 4px; font-size: 0.95rem; }
+  .rec-text p  { font-size: 0.87rem; color: var(--muted); line-height: 1.5; }
+
+  /* chart wrapper */
+  .chart-wrap { position: relative; height: 220px; }
+
+  /* history table */
+  .history-table { width: 100%; border-collapse: collapse; margin-top: 8px; }
+  .history-table th {
+    text-align: left; padding: 10px 12px;
+    font-size: 0.75rem; font-weight: 700;
+    color: var(--muted); letter-spacing: 0.5px;
+    text-transform: uppercase;
+    border-bottom: 1px solid rgba(45,106,79,0.1);
+  }
+  .history-table td {
+    padding: 12px 12px; font-size: 0.87rem;
+    border-bottom: 1px solid rgba(45,106,79,0.06);
+    vertical-align: middle;
+  }
+  .history-table tr:last-child td { border-bottom: none; }
+  .history-table tr:hover td { background: rgba(45,106,79,0.02); }
+  .meal-badge {
+    display: inline-block; padding: 2px 10px; border-radius: 50px;
+    font-size: 0.72rem; font-weight: 700; text-transform: capitalize;
+  }
+  .meal-badge.breakfast { background: rgba(243,156,18,0.12); color: #d68910; }
+  .meal-badge.lunch     { background: rgba(45,106,79,0.12);  color: var(--green); }
+  .meal-badge.dinner    { background: rgba(52,73,94,0.12);   color: #2c3e50; }
+
+  /* empty state */
+  .empty-state {
+    text-align: center; padding: 32px 20px; color: var(--muted);
+  }
+  .empty-state .icon { font-size: 2.5rem; margin-bottom: 10px; }
+  .empty-state p { font-size: 0.87rem; }
+
+  /* ── ANIMATIONS ── */
+  @keyframes spin    { to { transform: rotate(360deg); } }
+  @keyframes fadeUp  { from { opacity:0; transform:translateY(16px); } to { opacity:1; transform:none; } }
+
+  /* toast */
+  .toast {
+    position: fixed; bottom: 28px; right: 28px;
+    background: var(--dark); color: white;
+    padding: 14px 22px; border-radius: 12px;
+    font-size: 0.9rem; font-weight: 500;
+    transform: translateY(80px); opacity: 0;
+    transition: all 0.35s; z-index: 999;
+    border-left: 4px solid var(--green-lt);
+  }
+  .toast.show { transform: translateY(0); opacity: 1; }
+
+  @media (max-width: 900px) {
+    .main-grid { grid-template-columns: 1fr; }
+    .page { padding: 24px; }
+    nav { padding: 14px 24px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav>
+  <a href="index.html" class="nav-logo">Nutri<span>Vision</span></a>
+  <a href="index.html" class="nav-back">← Back to Home</a>
+</nav>
+
+<div class="page">
+  <div class="page-header">
+    <h1>Analyze Your Meal</h1>
+    <p>Upload food images to get instant nutrition analysis and personalized recommendations</p>
+  </div>
+
+  <div class="main-grid">
+
+    <!-- LEFT — INPUT PANEL -->
+    <div>
+
+      <!-- User Info -->
+      <div class="card" style="margin-bottom:20px;">
+        <div class="card-title">Your Details</div>
+        <div class="form-group">
+          <label>Your Name</label>
+          <input class="form-control" id="username" placeholder="e.g. abc" type="text">
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Meal</label>
+            <select class="form-control" id="meal">
+              <option value="breakfast">🌅 Breakfast</option>
+              <option value="lunch">☀️ Lunch</option>
+              <option value="dinner">🌙 Dinner</option>
+              <option value="snack">🍿 Snack</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Food Type</label>
+            <select class="form-control" id="type">
+              <option value="main">Main Course</option>
+              <option value="sweet">Sweet / Dessert</option>
+              <option value="snack">Snack</option>
+              <option value="drink">Drink</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <!-- Upload -->
+      <div class="card" style="margin-bottom:20px;">
+        <div class="card-title">Upload Food Image</div>
+        <div class="upload-zone" id="uploadZone">
+          <input type="file" id="fileInput" multiple accept="image/*" onchange="handleFiles(this.files)">
+          <div class="upload-icon">📷</div>
+          <p><strong>Click to upload</strong> or drag & drop</p>
+          <p style="margin-top:4px; font-size:0.8rem;">Supports JPG, PNG — multiple images allowed</p>
+        </div>
+        <div class="preview-grid" id="previewGrid"></div>
+
+        <button class="btn-analyze" id="analyzeBtn" onclick="analyze()" disabled>
+          <span>🔍</span> Analyze Food
+        </button>
+      </div>
+
+      <!-- History card -->
+      <div class="card" id="historyCard">
+        <div class="card-title">Today's Meal History</div>
+        <div id="historyContent">
+          <div class="empty-state">
+            <div class="icon">📋</div>
+            <p>No meals recorded today yet.<br>Analyze your first meal above.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- RIGHT — RESULTS PANEL -->
+    <div>
+
+      <!-- Loading state -->
+      <div class="card loading" id="loadingCard">
+        <div class="spinner"></div>
+        <p>Analyzing your food with AI...</p>
+        <p style="margin-top:6px; font-size:0.8rem; color:#9ca3af;">This usually takes 2–5 seconds</p>
+      </div>
+
+      <!-- Results -->
+      <div class="results-section" id="resultsSection">
+
+        <!-- Recommendation banner -->
+        <div class="rec-box" id="recBox">
+          <div class="rec-icon" id="recIcon">💡</div>
+          <div class="rec-text">
+            <h4 id="recTitle">Recommendation</h4>
+            <p id="recText">—</p>
+          </div>
+        </div>
+
+        <!-- Total calories -->
+        <div class="total-banner">
+          <div>
+            <div class="label">Total Calories This Meal</div>
+            <div class="value" id="totalCal">0 <span>kcal</span></div>
+          </div>
+          <div style="text-align:right;">
+            <div class="label">Daily Total</div>
+            <div class="value" id="dailyTotal">— <span>kcal</span></div>
+          </div>
+        </div>
+
+        <!-- Food results -->
+        <div class="card" style="margin-bottom:20px;">
+          <div class="card-title">Identified Foods</div>
+          <div id="foodResults"></div>
+        </div>
+
+        <!-- Chart -->
+        <div class="card" style="margin-bottom:20px;">
+          <div class="card-title">Calorie Chart</div>
+          <div class="chart-wrap">
+            <canvas id="calChart"></canvas>
+          </div>
+        </div>
+
+        <!-- Nutrient breakdown -->
+        <div class="card">
+          <div class="card-title">Nutrient Breakdown</div>
+          <div class="chart-wrap">
+            <canvas id="nutriChart"></canvas>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Placeholder when no results -->
+      <div class="card" id="placeholderCard" style="text-align:center; padding: 60px 40px;">
+        <div style="font-size:4rem; margin-bottom:16px;">🍽️</div>
+        <h3 style="font-family:'Playfair Display',serif; color:var(--dark); margin-bottom:8px;">Ready to analyze</h3>
+        <p style="color:var(--muted); font-size:0.9rem;">Upload a food image and click Analyze to see full nutrition details, charts, and personalized recommendations.</p>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+  let selectedFiles = [];
+  let calChartInst   = null;
+  let nutriChartInst = null;
+
+  // ── drag and drop
+  const zone = document.getElementById('uploadZone');
+  zone.addEventListener('dragover', e => { e.preventDefault(); zone.classList.add('dragover'); });
+  zone.addEventListener('dragleave', () => zone.classList.remove('dragover'));
+  zone.addEventListener('drop', e => {
+    e.preventDefault(); zone.classList.remove('dragover');
+    handleFiles(e.dataTransfer.files);
+  });
+
+  function handleFiles(files) {
+    selectedFiles = Array.from(files);
+    const grid = document.getElementById('previewGrid');
+    grid.innerHTML = '';
+    selectedFiles.forEach(file => {
+      const reader = new FileReader();
+      reader.onload = e => {
+        const div = document.createElement('div');
+        div.className = 'preview-thumb';
+        div.innerHTML = `<img src="${e.target.result}" alt="preview">`;
+        grid.appendChild(div);
+      };
+      reader.readAsDataURL(file);
+    });
+    document.getElementById('analyzeBtn').disabled = selectedFiles.length === 0;
+  }
+
+  function showToast(msg) {
+    const t = document.getElementById('toast');
+    t.textContent = msg; t.classList.add('show');
+    setTimeout(() => t.classList.remove('show'), 3200);
+  }
+
+  async function analyze() {
+    const username = document.getElementById('username').value.trim();
+    if (!username) { showToast('⚠️ Please enter your name first'); return; }
+    if (selectedFiles.length === 0) { showToast('⚠️ Please upload at least one image'); return; }
+
+    // show loading
+    document.getElementById('loadingCard').classList.add('active');
+    document.getElementById('resultsSection').classList.remove('active');
+    document.getElementById('placeholderCard').style.display = 'none';
+    document.getElementById('analyzeBtn').disabled = true;
+
+    const form = new FormData();
+    form.append('username', username);
+    form.append('meal',     document.getElementById('meal').value);
+    form.append('type',     document.getElementById('type').value);
+    selectedFiles.forEach(f => form.append('file', f));
+
+    try {
+      const res  = await fetch('http://127.0.0.1:5000/analyze', { method: 'POST', body: form });
+      const data = await res.json();
+      renderResults(data);
+      renderHistory(data.history);
+    } catch(err) {
+      showToast('❌ Could not connect to server. Make sure app.py is running.');
+      document.getElementById('placeholderCard').style.display = 'block';
+    } finally {
+      document.getElementById('loadingCard').classList.remove('active');
+      document.getElementById('analyzeBtn').disabled = false;
+    }
+  }
+
+  function renderResults(data) {
+    const { results, total_calories, recommendation, history } = data;
+
+    // total calories
+    document.getElementById('totalCal').innerHTML = `${Math.round(total_calories)} <span>kcal</span>`;
+
+    // daily total from history
+    const dayTotal = history.reduce((sum, row) => sum + (row[3] || 0), 0);
+    document.getElementById('dailyTotal').innerHTML = `${Math.round(dayTotal)} <span>kcal</span>`;
+
+    // recommendation box
+    const recBox  = document.getElementById('recBox');
+    const recIcon = document.getElementById('recIcon');
+    const recTitle= document.getElementById('recTitle');
+    const recText = document.getElementById('recText');
+    recBox.className = 'rec-box';
+    if (recommendation.includes('⚠️') || recommendation.includes('High')) {
+      recBox.classList.add('warning'); recIcon.textContent = '⚠️';
+      recTitle.textContent = 'Watch Your Intake';
+    } else if (recommendation.includes('❌') || recommendation.includes('Heavy')) {
+      recBox.classList.add('danger'); recIcon.textContent = '🚨';
+      recTitle.textContent = 'High Calorie Alert';
+    } else {
+      recBox.classList.add('good'); recIcon.textContent = '✅';
+      recTitle.textContent = 'Looking Good!';
+    }
+    recText.textContent = recommendation;
+
+    // food results
+    const foodDiv = document.getElementById('foodResults');
+    foodDiv.innerHTML = '';
+    results.forEach((r, i) => {
+      const n   = r.nutrition || {};
+      const conf= r.confidence ? (r.confidence * 100).toFixed(1) : '—';
+      const imgSrc = selectedFiles[i] ? URL.createObjectURL(selectedFiles[i]) : '';
+      foodDiv.innerHTML += `
+        <div class="food-result" style="animation-delay:${i*0.1}s">
+          ${imgSrc ? `<img class="food-result-img" src="${imgSrc}" alt="${r.food}">` : '<div class="food-result-img" style="background:rgba(45,106,79,0.08);display:flex;align-items:center;justify-content:center;font-size:1.8rem;">🍽️</div>'}
+          <div class="food-result-info">
+            <div class="food-name">${(r.food || 'Unknown').replace(/_/g,' ')}</div>
+            <div class="confidence-bar-wrap">
+              <div class="confidence-bar"><div class="confidence-fill" style="width:${conf}%"></div></div>
+              <div class="confidence-pct">${conf}% confidence</div>
+            </div>
+            <div class="nutrient-pills">
+              <span class="pill pill-cal">🔥 ${n.calories || 0} kcal</span>
+              <span class="pill pill-prot">💪 ${n.protein || 0}g protein</span>
+              <span class="pill pill-carb">🌾 ${n.carbs || 0}g carbs</span>
+              <span class="pill pill-fat">🥑 ${n.fat || 0}g fat</span>
+              <span class="pill pill-fib">🌿 ${n.fiber || 0}g fiber</span>
+            </div>
+          </div>
+        </div>`;
+    });
+
+    // calorie bar chart
+    if (calChartInst) calChartInst.destroy();
+    calChartInst = new Chart(document.getElementById('calChart'), {
+      type: 'bar',
+      data: {
+        labels: results.map(r => (r.food||'?').replace(/_/g,' ')),
+        datasets: [{
+          label: 'Calories (kcal)',
+          data: results.map(r => r.nutrition?.calories || 0),
+          backgroundColor: results.map((_, i) =>
+            ['rgba(45,106,79,0.7)','rgba(82,183,136,0.7)','rgba(212,160,23,0.7)','rgba(52,152,219,0.7)'][i % 4]),
+          borderRadius: 8, borderSkipped: false
+        }]
+      },
+      options: {
+        responsive: true, maintainAspectRatio: false,
+        plugins: { legend: { display: false } },
+        scales: {
+          y: { beginAtZero: true, grid: { color: 'rgba(0,0,0,0.05)' } },
+          x: { grid: { display: false } }
+        }
+      }
+    });
+
+    // nutrient stacked chart
+    if (nutriChartInst) nutriChartInst.destroy();
+    const nutrients = ['protein','carbs','fat','fiber'];
+    const colors    = ['rgba(52,152,219,0.8)','rgba(243,156,18,0.8)','rgba(155,89,182,0.8)','rgba(39,174,96,0.8)'];
+    nutriChartInst = new Chart(document.getElementById('nutriChart'), {
+      type: 'bar',
+      data: {
+        labels: results.map(r => (r.food||'?').replace(/_/g,' ')),
+        datasets: nutrients.map((n, i) => ({
+          label: n.charAt(0).toUpperCase() + n.slice(1) + ' (g)',
+          data: results.map(r => r.nutrition?.[n] || 0),
+          backgroundColor: colors[i], borderRadius: 4
+        }))
+      },
+      options: {
+        responsive: true, maintainAspectRatio: false,
+        plugins: { legend: { position: 'top', labels: { boxWidth: 12, font: { size: 11 } } } },
+        scales: {
+          x: { stacked: true, grid: { display: false } },
+          y: { stacked: true, beginAtZero: true, grid: { color: 'rgba(0,0,0,0.05)' } }
+        }
+      }
+    });
+
+    document.getElementById('resultsSection').classList.add('active');
+    document.getElementById('resultsSection').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    showToast('✅ Analysis complete!');
+  }
+
+  function renderHistory(history) {
+    const content = document.getElementById('historyContent');
+    if (!history || history.length === 0) {
+      content.innerHTML = '<div class="empty-state"><div class="icon">📋</div><p>No meals recorded today yet.</p></div>';
+      return;
+    }
+    let rows = '';
+    history.forEach(row => {
+      // row: [id, username, food, calories, meal_type, food_type, timestamp]
+      const meal = row[4] || '—';
+      rows += `
+        <tr>
+          <td><span class="meal-badge ${meal}">${meal}</span></td>
+          <td style="text-transform:capitalize">${(row[2]||'').replace(/_/g,' ')}</td>
+          <td><strong>${Math.round(row[3]||0)}</strong> kcal</td>
+          <td style="color:var(--muted);font-size:0.8rem">${row[6]?.split('T')?.[1]?.slice(0,5) || ''}</td>
+        </tr>`;
+    });
+
+    const dayTotal = history.reduce((s, r) => s + (r[3]||0), 0);
+    content.innerHTML = `
+      <table class="history-table">
+        <thead><tr><th>Meal</th><th>Food</th><th>Calories</th><th>Time</th></tr></thead>
+        <tbody>${rows}</tbody>
+      </table>
+      <div style="margin-top:16px; padding:12px 16px; background:rgba(45,106,79,0.06); border-radius:10px; display:flex; justify-content:space-between; align-items:center;">
+        <span style="font-size:0.85rem; color:var(--muted);">Daily Total</span>
+        <strong style="color:var(--green); font-size:1.05rem">${Math.round(dayTotal)} kcal</strong>
+      </div>`;
+  }
+</script>
+</body>
+</html>

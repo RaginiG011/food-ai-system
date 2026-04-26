@@ -1,0 +1,29 @@
+# Python cache
+__pycache__/
+*.pyc
+*.pyo
+
+# Virtual environments
+venv/
+venv310/
+
+# ML Model files (too large for GitHub)
+*.h5
+*.keras
+
+# Database
+meals.db
+
+# Uploaded and generated images
+app/uploads/
+app/meal_images/
+
+# Fuzzy compiled
+fuzzy/__pycache__/
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Test images
+test.jpg

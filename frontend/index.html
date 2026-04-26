@@ -1,0 +1,446 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NutriVision — Smart Food Analyzer</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700;900&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --green:    #2d6a4f;
+    --green-lt: #52b788;
+    --gold:     #d4a017;
+    --cream:    #fdf8f0;
+    --dark:     #1a1a2e;
+    --text:     #2c2c2c;
+    --muted:    #6b7280;
+    --card-bg:  #ffffff;
+    --shadow:   0 8px 32px rgba(45,106,79,0.10);
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--cream);
+    color: var(--text);
+    overflow-x: hidden;
+  }
+
+  /* ── NAV ── */
+  nav {
+    position: fixed; top: 0; width: 100%; z-index: 100;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 18px 60px;
+    background: rgba(253,248,240,0.92);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid rgba(45,106,79,0.10);
+    animation: slideDown 0.6s ease;
+  }
+  .nav-logo {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.5rem; font-weight: 900;
+    color: var(--green);
+    letter-spacing: -0.5px;
+  }
+  .nav-logo span { color: var(--gold); }
+  .nav-links { display: flex; gap: 36px; }
+  .nav-links a {
+    text-decoration: none; color: var(--text);
+    font-size: 0.9rem; font-weight: 500;
+    transition: color 0.2s;
+  }
+  .nav-links a:hover { color: var(--green); }
+  .nav-cta {
+    background: var(--green); color: white !important;
+    padding: 10px 24px; border-radius: 50px;
+    transition: background 0.2s, transform 0.2s !important;
+  }
+  .nav-cta:hover { background: #1e4d38 !important; transform: translateY(-1px); }
+
+  /* ── HERO ── */
+  .hero {
+    min-height: 100vh;
+    display: flex; align-items: center; justify-content: center;
+    padding: 120px 60px 80px;
+    position: relative;
+    overflow: hidden;
+  }
+  .hero-bg {
+    position: absolute; inset: 0;
+    background:
+      radial-gradient(ellipse 60% 50% at 80% 40%, rgba(82,183,136,0.13) 0%, transparent 70%),
+      radial-gradient(ellipse 40% 40% at 20% 70%, rgba(212,160,23,0.09) 0%, transparent 70%),
+      var(--cream);
+  }
+  .hero-content {
+    position: relative; z-index: 1;
+    max-width: 680px;
+    animation: fadeUp 0.8s ease 0.2s both;
+  }
+  .hero-badge {
+    display: inline-flex; align-items: center; gap: 8px;
+    background: rgba(45,106,79,0.08);
+    border: 1px solid rgba(45,106,79,0.2);
+    padding: 6px 16px; border-radius: 50px;
+    font-size: 0.8rem; font-weight: 600;
+    color: var(--green); margin-bottom: 28px;
+    letter-spacing: 0.5px; text-transform: uppercase;
+  }
+  .hero-badge::before {
+    content: ''; width: 7px; height: 7px;
+    background: var(--green-lt); border-radius: 50%;
+    animation: pulse 2s infinite;
+  }
+  .hero h1 {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(2.8rem, 5vw, 4.2rem);
+    font-weight: 900; line-height: 1.1;
+    color: var(--dark); margin-bottom: 22px;
+  }
+  .hero h1 em { color: var(--green); font-style: normal; }
+  .hero p {
+    font-size: 1.15rem; color: var(--muted);
+    line-height: 1.7; margin-bottom: 40px;
+    font-weight: 300; max-width: 520px;
+  }
+  .hero-actions { display: flex; gap: 16px; flex-wrap: wrap; }
+  .btn-primary {
+    background: var(--green); color: white;
+    padding: 14px 32px; border-radius: 50px;
+    font-size: 1rem; font-weight: 600;
+    text-decoration: none; border: none; cursor: pointer;
+    transition: all 0.25s;
+    box-shadow: 0 4px 20px rgba(45,106,79,0.3);
+  }
+  .btn-primary:hover { background: #1e4d38; transform: translateY(-2px); box-shadow: 0 8px 28px rgba(45,106,79,0.4); }
+  .btn-secondary {
+    background: transparent; color: var(--green);
+    padding: 14px 32px; border-radius: 50px;
+    font-size: 1rem; font-weight: 600;
+    text-decoration: none; border: 2px solid var(--green);
+    cursor: pointer; transition: all 0.25s;
+  }
+  .btn-secondary:hover { background: var(--green); color: white; }
+
+  .hero-visual {
+    position: absolute; right: 60px; top: 50%; transform: translateY(-50%);
+    width: 420px; height: 420px;
+    animation: fadeUp 0.8s ease 0.4s both;
+  }
+  .hero-circle {
+    width: 100%; height: 100%; border-radius: 50%;
+    background: linear-gradient(135deg, rgba(82,183,136,0.15), rgba(212,160,23,0.1));
+    border: 2px solid rgba(82,183,136,0.2);
+    display: flex; align-items: center; justify-content: center;
+    position: relative;
+    animation: spin-slow 20s linear infinite;
+  }
+  .hero-icon { font-size: 8rem; animation: spin-slow 20s linear infinite reverse; }
+  .floating-stat {
+    position: absolute;
+    background: white; border-radius: 16px;
+    padding: 12px 18px; box-shadow: var(--shadow);
+    font-weight: 600; font-size: 0.85rem;
+    border: 1px solid rgba(45,106,79,0.08);
+    animation: float 3s ease-in-out infinite;
+  }
+  .floating-stat:nth-child(2) { top: 10%; left: -20%; animation-delay: 0s; }
+  .floating-stat:nth-child(3) { bottom: 15%; right: -15%; animation-delay: 1s; }
+  .floating-stat:nth-child(4) { top: 55%; left: -25%; animation-delay: 2s; }
+  .floating-stat .stat-num { color: var(--green); font-size: 1.1rem; }
+
+  /* ── STATS ROW ── */
+  .stats-row {
+    display: flex; justify-content: center; gap: 0;
+    padding: 0 60px 60px;
+    animation: fadeUp 0.8s ease 0.6s both;
+  }
+  .stat-item {
+    flex: 1; max-width: 220px; text-align: center;
+    padding: 28px 20px;
+    border-right: 1px solid rgba(45,106,79,0.12);
+  }
+  .stat-item:last-child { border-right: none; }
+  .stat-item .num {
+    font-family: 'Playfair Display', serif;
+    font-size: 2.4rem; font-weight: 900;
+    color: var(--green);
+  }
+  .stat-item .label { font-size: 0.85rem; color: var(--muted); margin-top: 4px; }
+
+  /* ── HOW IT WORKS ── */
+  section { padding: 90px 60px; }
+  .section-label {
+    font-size: 0.78rem; font-weight: 700;
+    color: var(--green); letter-spacing: 2px;
+    text-transform: uppercase; margin-bottom: 12px;
+  }
+  .section-title {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(1.8rem, 3vw, 2.6rem);
+    font-weight: 900; color: var(--dark);
+    margin-bottom: 16px; line-height: 1.2;
+  }
+  .section-sub { color: var(--muted); font-size: 1rem; max-width: 500px; line-height: 1.6; }
+
+  .steps-grid {
+    display: grid; grid-template-columns: repeat(4, 1fr);
+    gap: 24px; margin-top: 52px;
+  }
+  .step-card {
+    background: white; border-radius: 20px;
+    padding: 32px 24px;
+    border: 1px solid rgba(45,106,79,0.08);
+    transition: all 0.3s;
+    position: relative; overflow: hidden;
+  }
+  .step-card::before {
+    content: ''; position: absolute;
+    top: 0; left: 0; right: 0; height: 3px;
+    background: linear-gradient(90deg, var(--green), var(--green-lt));
+    transform: scaleX(0); transform-origin: left;
+    transition: transform 0.3s;
+  }
+  .step-card:hover { transform: translateY(-6px); box-shadow: var(--shadow); }
+  .step-card:hover::before { transform: scaleX(1); }
+  .step-num {
+    font-family: 'Playfair Display', serif;
+    font-size: 3rem; font-weight: 900;
+    color: rgba(45,106,79,0.1); line-height: 1;
+    margin-bottom: 16px;
+  }
+  .step-icon { font-size: 2rem; margin-bottom: 12px; }
+  .step-card h3 { font-size: 1rem; font-weight: 700; margin-bottom: 8px; color: var(--dark); }
+  .step-card p { font-size: 0.87rem; color: var(--muted); line-height: 1.6; }
+
+  /* ── FEATURES ── */
+  .features-section { background: var(--dark); color: white; }
+  .features-section .section-title { color: white; }
+  .features-section .section-label { color: var(--green-lt); }
+  .features-section .section-sub { color: rgba(255,255,255,0.5); }
+  .features-grid {
+    display: grid; grid-template-columns: repeat(3, 1fr);
+    gap: 28px; margin-top: 52px;
+  }
+  .feature-card {
+    background: rgba(255,255,255,0.04);
+    border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 20px; padding: 32px;
+    transition: all 0.3s;
+  }
+  .feature-card:hover {
+    background: rgba(82,183,136,0.08);
+    border-color: rgba(82,183,136,0.3);
+    transform: translateY(-4px);
+  }
+  .feature-icon {
+    width: 52px; height: 52px; border-radius: 14px;
+    background: rgba(82,183,136,0.15);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1.5rem; margin-bottom: 20px;
+  }
+  .feature-card h3 { font-size: 1.05rem; font-weight: 700; margin-bottom: 10px; }
+  .feature-card p { font-size: 0.87rem; color: rgba(255,255,255,0.5); line-height: 1.6; }
+
+  /* ── CTA ── */
+  .cta-section {
+    text-align: center;
+    background: linear-gradient(135deg, var(--green) 0%, #1e4d38 100%);
+    color: white; padding: 100px 60px;
+  }
+  .cta-section .section-title { color: white; margin-bottom: 20px; }
+  .cta-section p { color: rgba(255,255,255,0.7); font-size: 1.1rem; margin-bottom: 40px; }
+  .btn-white {
+    background: white; color: var(--green);
+    padding: 16px 40px; border-radius: 50px;
+    font-size: 1.05rem; font-weight: 700;
+    text-decoration: none; display: inline-block;
+    transition: all 0.25s;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.2);
+  }
+  .btn-white:hover { transform: translateY(-3px); box-shadow: 0 8px 32px rgba(0,0,0,0.3); }
+
+  /* ── FOOTER ── */
+  footer {
+    background: #0f0f1a; color: rgba(255,255,255,0.4);
+    text-align: center; padding: 32px 60px;
+    font-size: 0.85rem;
+  }
+  footer span { color: var(--green-lt); }
+
+  /* ── ANIMATIONS ── */
+  @keyframes slideDown { from { opacity:0; transform:translateY(-20px); } to { opacity:1; transform:translateY(0); } }
+  @keyframes fadeUp    { from { opacity:0; transform:translateY(30px);  } to { opacity:1; transform:translateY(0); } }
+  @keyframes float     { 0%,100% { transform:translateY(0);   } 50% { transform:translateY(-10px); } }
+  @keyframes spin-slow { from { transform:rotate(0deg); }     to   { transform:rotate(360deg); } }
+  @keyframes pulse     { 0%,100% { opacity:1; } 50% { opacity:0.4; } }
+
+  /* scroll reveal */
+  .reveal { opacity:0; transform:translateY(24px); transition: all 0.6s ease; }
+  .reveal.visible { opacity:1; transform:none; }
+
+  @media (max-width: 1024px) {
+    .hero-visual { display:none; }
+    .steps-grid  { grid-template-columns: repeat(2,1fr); }
+    .features-grid { grid-template-columns: repeat(2,1fr); }
+  }
+  @media (max-width: 640px) {
+    nav { padding: 16px 24px; }
+    .hero, section { padding: 100px 24px 60px; }
+    .stats-row { flex-wrap:wrap; padding: 0 24px 40px; }
+    .steps-grid, .features-grid { grid-template-columns: 1fr; }
+    .nav-links { display:none; }
+  }
+</style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav>
+  <div class="nav-logo">Nutri<span>Vision</span></div>
+  <div class="nav-links">
+    <a href="#how">How it works</a>
+    <a href="#features">Features</a>
+    <a href="analyze.html" class="nav-cta">Analyze Food →</a>
+  </div>
+</nav>
+
+<!-- HERO -->
+<section class="hero">
+  <div class="hero-bg"></div>
+  <div class="hero-content">
+    <div class="hero-badge">AI-Powered Nutrition Analysis</div>
+    <h1>Know exactly what<br>you're <em>eating</em> today</h1>
+    <p>Upload a photo of your meal and get instant nutrition breakdown, calorie tracking, and smart dietary recommendations — powered by deep learning and fuzzy logic.</p>
+    <div class="hero-actions">
+      <a href="analyze.html" class="btn-primary">Start Analyzing →</a>
+      <a href="#how" class="btn-secondary">See How It Works</a>
+    </div>
+  </div>
+  <div class="hero-visual">
+    <div class="hero-circle">
+      <div class="hero-icon">🍽️</div>
+      <div class="floating-stat">
+        <div class="stat-num">94%</div>
+        <div>Model Accuracy</div>
+      </div>
+      <div class="floating-stat">
+        <div class="stat-num">30+</div>
+        <div>Food Classes</div>
+      </div>
+      <div class="floating-stat">
+        <div class="stat-num">Real-time</div>
+        <div>Analysis</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- STATS -->
+<div class="stats-row reveal">
+  <div class="stat-item"><div class="num">30+</div><div class="label">Indian Food Classes</div></div>
+  <div class="stat-item"><div class="num">2000</div><div class="label">Training Images</div></div>
+  <div class="stat-item"><div class="num">5</div><div class="label">Nutrition Metrics</div></div>
+  <div class="stat-item"><div class="num">AI</div><div class="label">Fuzzy Logic Engine</div></div>
+</div>
+
+<!-- HOW IT WORKS -->
+<section id="how">
+  <div class="section-label">Process</div>
+  <div class="section-title">How NutriVision works</div>
+  <p class="section-sub">Four simple steps from food photo to complete nutritional insight.</p>
+  <div class="steps-grid">
+    <div class="step-card reveal">
+      <div class="step-num">01</div>
+      <div class="step-icon">📸</div>
+      <h3>Upload Your Meal</h3>
+      <p>Take a photo or upload an image of your meal. Supports breakfast, lunch, dinner and snacks.</p>
+    </div>
+    <div class="step-card reveal">
+      <div class="step-num">02</div>
+      <div class="step-icon">🧠</div>
+      <h3>AI Identification</h3>
+      <p>Our CNN model trained on 2000+ Indian food images identifies the dish with high confidence.</p>
+    </div>
+    <div class="step-card reveal">
+      <div class="step-num">03</div>
+      <div class="step-icon">⚖️</div>
+      <h3>Fuzzy Logic Estimation</h3>
+      <p>Fuzzy logic engine estimates portion size and maps it to precise calorie and nutrient values.</p>
+    </div>
+    <div class="step-card reveal">
+      <div class="step-num">04</div>
+      <div class="step-icon">💡</div>
+      <h3>Smart Recommendations</h3>
+      <p>Based on your full day's intake history, get personalized dietary advice for your next meal.</p>
+    </div>
+  </div>
+</section>
+
+<!-- FEATURES -->
+<section id="features" class="features-section">
+  <div class="section-label">Capabilities</div>
+  <div class="section-title">Everything you need<br>to eat smarter</div>
+  <p class="section-sub">Built with deep learning, fuzzy logic, and real nutrition data for accurate results.</p>
+  <div class="features-grid">
+    <div class="feature-card reveal">
+      <div class="feature-icon">🍛</div>
+      <h3>Indian Food Specialist</h3>
+      <p>Trained specifically on 30+ Indian food categories including regional dishes, sweets, and snacks.</p>
+    </div>
+    <div class="feature-card reveal">
+      <div class="feature-icon">📊</div>
+      <h3>Full Nutrition Breakdown</h3>
+      <p>Get calories, protein, carbohydrates, fat, and fiber for every meal you analyze.</p>
+    </div>
+    <div class="feature-card reveal">
+      <div class="feature-icon">📅</div>
+      <h3>Daily Meal Tracking</h3>
+      <p>Track breakfast, lunch, and dinner across the day. System remembers your intake history.</p>
+    </div>
+    <div class="feature-card reveal">
+      <div class="feature-icon">🎯</div>
+      <h3>Personalized Advice</h3>
+      <p>Smart recommendation engine analyzes your entire day and suggests what to eat next.</p>
+    </div>
+    <div class="feature-card reveal">
+      <div class="feature-icon">📈</div>
+      <h3>Visual Charts</h3>
+      <p>See your calorie and nutrient distribution across meals with interactive bar charts.</p>
+    </div>
+    <div class="feature-card reveal">
+      <div class="feature-icon">🔬</div>
+      <h3>Fuzzy Logic Engine</h3>
+      <p>Handles uncertainty in portion estimation using membership functions for accurate results.</p>
+    </div>
+  </div>
+</section>
+
+<!-- CTA -->
+<section class="cta-section">
+  <div class="section-title">Ready to understand<br>what you eat?</div>
+  <p>Start analyzing your meals now — completely free, no sign up needed.</p>
+  <a href="analyze.html" class="btn-white">Analyze My Food →</a>
+</section>
+
+<!-- FOOTER -->
+<footer>
+  <p>© 2024 <span>NutriVision</span> — AI Food Calorie Estimation System &nbsp;|&nbsp; Built with CNN + Fuzzy Logic</p>
+</footer>
+
+<script>
+  // Scroll reveal
+  const observer = new IntersectionObserver(entries => {
+    entries.forEach((e, i) => {
+      if (e.isIntersecting) {
+        setTimeout(() => e.target.classList.add('visible'), i * 80);
+      }
+    });
+  }, { threshold: 0.1 });
+  document.querySelectorAll('.reveal').forEach(el => observer.observe(el));
+</script>
+</body>
+</html>
